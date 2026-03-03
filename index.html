@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Web Project</title>
+
+<style>
+
+/* ===== GLOBAL RESET ===== */
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+}
+
+/* ===== MAIN CONTAINER ===== */
+.wrapper{
+    width:90%;
+    max-width:1100px;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:40px;
+}
+
+/* ===== GLASS CARD ===== */
+.card{
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 8px 25px rgba(0,0,0,0.4);
+    transition:0.4s ease;
+}
+
+.card:hover{
+    transform:translateY(-5px);
+}
+
+/* ===== FORM ===== */
+h2{
+    margin-bottom:20px;
+}
+
+input, textarea{
+    width:100%;
+    padding:12px;
+    margin-bottom:15px;
+    border:none;
+    border-radius:10px;
+    font-size:14px;
+}
+
+input:focus, textarea:focus{
+    outline:2px solid #00f5a0;
+}
+
+button{
+    padding:12px 20px;
+    border:none;
+    border-radius:10px;
+    background: linear-gradient(45deg,#00f5a0,#00d9f5);
+    color:black;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+.error{
+    font-size:13px;
+    color:#ff6b6b;
+    margin-top:-10px;
+    margin-bottom:10px;
+}
+
+/* ===== TODO LIST ===== */
+.todo-input{
+    display:flex;
+    gap:10px;
+}
+
+ul{
+    list-style:none;
+    margin-top:20px;
+}
+
+li{
+    background:rgba(255,255,255,0.15);
+    padding:10px 15px;
+    border-radius:10px;
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    transition:0.3s;
+}
+
+li:hover{
+    background:rgba(255,255,255,0.25);
+}
+
+.completed{
+    text-decoration:line-through;
+    opacity:0.6;
+}
+
+.delete{
+    background:#ff4d4d;
+    color:white;
+    padding:5px 10px;
+    font-size:12px;
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:768px){
+    .wrapper{
+        grid-template-columns:1fr;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="wrapper">
+
+<!-- ===== CONTACT FORM ===== -->
+<div class="card">
+    <h2>Contact Form</h2>
+    <form id="form">
+        <input type="text" id="name" placeholder="Your Name">
+        <div class="error" id="nameError"></div>
+
+        <input type="email" id="email" placeholder="Your Email">
+        <div class="error" id="emailError"></div>
+
+        <textarea id="message" rows="4" placeholder="Your Message"></textarea>
+        <div class="error" id="msgError"></div>
+
+        <button type="submit">Send Message</button>
+    </form>
+</div>
+
+<!-- ===== TODO LIST ===== -->
+<div class="card">
+    <h2>Smart To-Do List</h2>
+
+    <div class="todo-input">
+        <input type="text" id="taskInput" placeholder="Add new task...">
+        <button onclick="addTask()">Add</button>
+    </div>
+
+    <ul id="taskList"></ul>
+</div>
+
+</div>
+
+<script>
+
+/* ===== FORM VALIDATION ===== */
+
+const form = document.getElementById("form");
+
+form.addEventListener("submit", function(e){
+    e.preventDefault();
+
+    let valid = true;
+
+    const name = document.getElementById("name").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const message = document.getElementById("message").value.trim();
+
+    document.getElementById("nameError").innerText="";
+    document.getElementById("emailError").innerText="";
+    document.getElementById("msgError").innerText="";
+
+    if(name === ""){
+        document.getElementById("nameError").innerText="Name required";
+        valid=false;
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if(email === ""){
+        document.getElementById("emailError").innerText="Email required";
+        valid=false;
+    }
+    else if(!emailPattern.test(email)){
+        document.getElementById("emailError").innerText="Invalid email";
+        valid=false;
+    }
+
+    if(message === ""){
+        document.getElementById("msgError").innerText="Message required";
+        valid=false;
+    }
+
+    if(valid){
+        alert("Message Sent Successfully 🚀");
+        form.reset();
+    }
+});
+
+
+/* ===== TODO LIST WITH LOCAL STORAGE ===== */
+
+const taskList = document.getElementById("taskList");
+
+window.onload = function(){
+    loadTasks();
+}
+
+function addTask(){
+
+    const input = document.getElementById("taskInput");
+    const task = input.value.trim();
+
+    if(task === "") return;
+
+    createTaskElement(task);
+    saveTask(task);
+
+    input.value="";
+}
+
+function createTaskElement(taskText){
+
+    const li = document.createElement("li");
+
+    li.innerHTML = `
+        <span onclick="toggleTask(this)">${taskText}</span>
+        <button class="delete" onclick="deleteTask(this)">Delete</button>
+    `;
+
+    taskList.appendChild(li);
+}
+
+function toggleTask(element){
+    element.classList.toggle("completed");
+}
+
+function deleteTask(button){
+    const taskText = button.parentElement.querySelector("span").innerText;
+    button.parentElement.remove();
+    removeTask(taskText);
+}
+
+function saveTask(task){
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    tasks.push(task);
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function loadTasks(){
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    tasks.forEach(task => createTaskElement(task));
+}
+
+function removeTask(task){
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+    tasks = tasks.filter(t => t !== task);
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+</script>
+
+</body>
+</html> 
